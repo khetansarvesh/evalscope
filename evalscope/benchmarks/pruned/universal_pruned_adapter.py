@@ -23,7 +23,7 @@ from typing import Any, List
 import pandas as pd
 
 from evalscope.api.benchmark import BenchmarkMeta
-from evalscope.api.registry import get_benchmark_adapter, register_benchmark
+from evalscope.api.registry import BENCHMARK_REGISTRY, register_benchmark
 from evalscope.utils.logger import get_logger
 
 from .config import PruningConfig
@@ -138,15 +138,24 @@ class UniversalPrunedAdapter:
         base_dataset = self.pruning_config.base_dataset
 
         try:
-            # Get adapter class from registry
-            adapter_class = get_benchmark_adapter(base_dataset)
+            # Get benchmark metadata from registry
+            if base_dataset not in BENCHMARK_REGISTRY:
+                available = sorted(BENCHMARK_REGISTRY.keys())
+                raise ValueError(
+                    f"Benchmark '{base_dataset}' not registered.\n"
+                    f"Available benchmarks: {available}"
+                )
+
+            benchmark_meta = BENCHMARK_REGISTRY[base_dataset]
+            adapter_class = benchmark_meta.data_adapter
 
             # Create config for base adapter (without pruning-specific args)
             base_config = self.config_dict.copy()
             base_config['dataset_args'] = {
                 k: v for k, v in base_config.get('dataset_args', {}).items()
                 if k not in ['base_dataset', 'strategy', 'target_size', 'prune_ratio',
-                             'recompute', 'indices_path', 'review_files_dir']
+                             'recompute', 'indices_path', 'review_files_dir', 'n_clusters',
+                             'random_state']
             }
 
             # Instantiate base adapter
@@ -156,9 +165,10 @@ class UniversalPrunedAdapter:
             return base_adapter
 
         except Exception as e:
+            available = sorted(BENCHMARK_REGISTRY.keys())
             raise ValueError(
                 f"Failed to instantiate base benchmark '{base_dataset}': {e}\n"
-                f"Available benchmarks: run 'evalscope list' to see registered benchmarks"
+                f"Available benchmarks: {available}"
             )
 
     def _get_indices_path(self) -> Path:
