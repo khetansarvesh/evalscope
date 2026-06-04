@@ -60,7 +60,7 @@ evalscope eval --model your-vlm --datasets mmmu_probe \\
             },
             'indices_path': {
                 'type': 'str',
-                'description': 'Precomputed probe indices JSON from mmmu_bench validate.py.',
+                'description': 'Precomputed probe indices JSON (default: mmmu_probe/data/mmmu_probe_indices.json).',
                 'value': str(DEFAULT_INDICES),
             },
             'probe_types': {
@@ -131,7 +131,7 @@ class MMMUProbeAdapter(VisionLanguageAdapter):
         if not path.exists():
             raise FileNotFoundError(
                 f'MMMU probe indices not found at {path}. '
-                f'Run task_2_solution/mmmu_bench/validate.py --build-indices first.'
+                f'Run MMMUProbePipeline to build indices, or checkout evalscope with bundled mmmu_probe/data/mmmu_probe_indices.json.'
             )
         return json.loads(path.read_text())
 
