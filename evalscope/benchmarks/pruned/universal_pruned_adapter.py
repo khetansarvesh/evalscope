@@ -149,17 +149,15 @@ class UniversalPrunedAdapter:
             benchmark_meta = BENCHMARK_REGISTRY[base_dataset]
             adapter_class = benchmark_meta.data_adapter
 
-            # Create config for base adapter (without pruning-specific args)
-            base_config = self.config_dict.copy()
-            base_config['dataset_args'] = {
-                k: v for k, v in base_config.get('dataset_args', {}).items()
-                if k not in ['base_dataset', 'strategy', 'target_size', 'prune_ratio',
-                             'recompute', 'indices_path', 'review_files_dir', 'n_clusters',
-                             'random_state']
-            }
+            # DataAdapter expects (benchmark_meta, task_config) as constructor args
+            # Get task_config from our config if available
+            task_config = self.config_dict.get('task_config', None)
 
-            # Instantiate base adapter
-            base_adapter = adapter_class(**base_config)
+            # Instantiate base adapter with proper constructor signature
+            base_adapter = adapter_class(
+                benchmark_meta=benchmark_meta,
+                task_config=task_config
+            )
             logger.info(f"✓ Base adapter instantiated: {adapter_class.__name__}")
 
             return base_adapter
